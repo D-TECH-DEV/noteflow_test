@@ -9,4 +9,4 @@ on:
 
 jobs:
   ci:
-    uses: D-TECH-DEV/devops_workflo_test/.github/workflows/nestjs-ci.yml@main
+    uses: D-TECH-DEV/devops_workflo/.github/workflows/nestjs-ci.yml@main
