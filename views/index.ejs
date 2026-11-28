@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NoteFlow — Prise de notes minimaliste & productive</title>
+  <meta name="description" content="Mini application de prise de notes moderne et élégante pour la démonstration DevFest.">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <!-- Container principal -->
+  <div class="app-layout">
+    
+    <!-- En-tête de l'application -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+          </div>
+          <div class="brand-info">
+            <div class="brand-title-wrap">
+              <h1 class="brand-title">NoteFlow</h1>
+              <span class="brand-badge">DevFest Demo</span>
+            </div>
+            <p class="brand-tagline">Capturez vos idées, libérez votre flux de travail.</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="btnNewNote" class="btn btn-primary" type="button" aria-haspopup="dialog">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Nouvelle note</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barre de contrôle : Recherche et Statistiques -->
+    <section class="control-bar" aria-label="Recherche et filtres">
+      <div class="search-container">
+        <form action="/" method="GET" class="search-form" id="searchForm" role="search">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            name="q"
+            id="searchInput"
+            class="search-input"
+            placeholder="Rechercher par titre ou contenu..."
+            value="<%= searchQuery %>"
+            autocomplete="off"
+            aria-label="Rechercher des notes"
+          />
+          <span class="search-shortcut" title="Raccourci clavier" aria-hidden="true">/</span>
+          <% if (searchQuery) { %>
+            <a href="/" class="search-clear-btn" title="Effacer la recherche" aria-label="Effacer la recherche">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </a>
+          <% } %>
+        </form>
+      </div>
+
+      <div class="notes-meta">
+        <span class="notes-counter" id="notesCounter">
+          <% if (searchQuery) { %>
+            <strong><%= filteredCount %></strong> résultat<%= filteredCount > 1 ? 's' : '' %> sur <%= totalCount %>
+          <% } else { %>
+            <strong><%= totalCount %></strong> note<%= totalCount > 1 ? 's' : '' %>
+          <% } %>
+        </span>
+      </div>
+    </section>
+
+    <!-- Grille des notes -->
+    <main class="main-content" id="mainContent">
+      <div class="notes-grid" id="notesGrid">
+        <% if (notes && notes.length > 0) { %>
+          <% notes.forEach(function(note) { %>
+            <article
+              class="note-card note-color-<%= note.color %>"
+              id="note-card-<%= note.id %>"
+              data-id="<%= note.id %>"
+              data-title="<%= note.title %>"
+              data-color="<%= note.color %>"
+              data-updated="<%= note.updatedAt.toISOString() %>"
+            >
+              <div class="note-card-header">
+                <h2 class="note-title"><%= note.title %></h2>
+                <div class="note-color-tag" title="Couleur de la note" aria-hidden="true"></div>
+              </div>
+
+              <div class="note-content">
+                <p><%= note.content %></p>
+              </div>
+
+              <div class="note-card-footer">
+                <time class="note-date" datetime="<%= note.updatedAt.toISOString() %>">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                  <span><%= formatDate(note.updatedAt) %></span>
+                </time>
+
+                <div class="note-actions">
+                  <button
+                    type="button"
+                    class="action-btn btn-edit"
+                    data-id="<%= note.id %>"
+                    title="Modifier la note"
+                    aria-label="Modifier la note « <%= note.title %> »"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                    </svg>
+                  </button>
+
+                  <button
+                    type="button"
+                    class="action-btn btn-delete"
+                    data-id="<%= note.id %>"
+                    data-title="<%= note.title %>"
+                    title="Supprimer la note"
+                    aria-label="Supprimer la note « <%= note.title %> »"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <polyline points="3 6 5 6 21 6"></polyline>
+                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Contenu complet caché pour récupération instantanée côté client -->
+              <template class="raw-content"><%= note.content %></template>
+            </article>
+          <% }); %>
+        <% } %>
+      </div>
+
+      <!-- État vide (affiché si aucune note ou si recherche sans résultat) -->
+      <div class="empty-state <%= (notes && notes.length > 0) ? 'hidden' : '' %>" id="emptyState">
+        <div class="empty-state-illustration">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="9" y1="13" x2="15" y2="13"></line>
+            <line x1="9" y1="17" x2="13" y2="17"></line>
+          </svg>
+        </div>
+        <h3 class="empty-state-title" id="emptyTitle">
+          <%= searchQuery ? 'Aucune note trouvée' : 'Votre carnet de notes est vide' %>
+        </h3>
+        <p class="empty-state-description" id="emptyDesc">
+          <%= searchQuery
+            ? `Aucun résultat ne correspond à « ${searchQuery} ». Essayez avec d'autres termes.`
+            : 'Commencez à noter vos pensées, idées ou tâches en créant votre première note.' %>
+        </p>
+        <div class="empty-state-action">
+          <% if (searchQuery) { %>
+            <a href="/" class="btn btn-secondary">Réinitialiser la recherche</a>
+          <% } else { %>
+            <button type="button" class="btn btn-primary" id="btnEmptyNew">Créer une note</button>
+          <% } %>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pied de page discret -->
+    <footer class="app-footer">
+      <p>NoteFlow • Démonstration DevFest — DevOps & CI/CD standardisé par l'IA</p>
+    </footer>
+  </div>
+
+  <!-- Modal de création / modification d'une note -->
+  <div class="modal-backdrop hidden" id="noteModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Nouvelle note</h2>
+        <button type="button" class="modal-close-btn" id="modalCloseBtn" aria-label="Fermer la boîte de dialogue">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="noteForm" method="POST" action="/notes" class="modal-form">
+        <input type="hidden" id="noteIdInput" name="id" value="" />
+
+        <div class="form-group">
+          <label for="inputTitle" class="form-label">Titre</label>
+          <input
+            type="text"
+            id="inputTitle"
+            name="title"
+            class="form-control"
+            placeholder="Ex : Architecture du pipeline CI/CD"
+            maxlength="120"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="inputContent" class="form-label">Contenu</label>
+          <textarea
+            id="inputContent"
+            name="content"
+            class="form-control form-textarea"
+            placeholder="Écrivez vos pensées, consignes ou tâches ici..."
+            rows="6"
+            required
+          ></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Couleur de la note</label>
+          <div class="color-picker-group" role="radiogroup" aria-label="Choisir une couleur">
+            <% colors.forEach(function(col, idx) { %>
+              <label class="color-option" title="<%= col.label %>">
+                <input
+                  type="radio"
+                  name="color"
+                  value="<%= col.value %>"
+                  class="color-radio"
+                  <%= idx === 0 ? 'checked' : '' %>
+                />
+                <span class="color-swatch <%= col.bgClass %>" style="--dot-accent: <%= col.dotColor %>;"></span>
+                <span class="sr-only"><%= col.label %></span>
+              </label>
+            <% }); %>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelModal">Annuler</button>
+          <button type="submit" class="btn btn-primary" id="btnSaveNote">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal de confirmation de suppression -->
+  <div class="modal-backdrop hidden" id="deleteModalBackdrop" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" aria-describedby="deleteModalDesc">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 class="modal-title" id="deleteModalTitle">Supprimer cette note ?</h2>
+      </div>
+
+      <div class="modal-body">
+        <p id="deleteModalDesc" class="delete-warning-text">
+          Voulez-vous vraiment supprimer la note <strong id="deleteTargetTitle"></strong> ? Cette action est irréversible pour cette session.
+        </p>
+      </div>
+
+      <form id="deleteForm" method="POST" action="" class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="btnCancelDelete">Annuler</button>
+        <button type="submit" class="btn btn-danger" id="btnConfirmDelete">Supprimer</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de notification discret -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- Script Vanilla JavaScript -->
+  <script src="/js/app.js"></script>
+</body>
+</html>
