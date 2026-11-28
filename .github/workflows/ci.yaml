@@ -3,9 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
+
   pull_request:
     branches: [main]
 
 jobs:
   ci:
-    uses: D-TECH-DEV/devops_workflo_test/.github/workflows/nestjs-ci.yml@v1
+    uses: D-TECH-DEV/devops_workflo_test/.github/workflows/nestjs-ci.yml@main
